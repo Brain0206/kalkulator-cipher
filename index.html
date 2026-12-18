@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111a32">
+  <title>Kalkulator Cipher</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <div class="brand-mark" aria-hidden="true">C<span>26</span></div>
+      <div>
+        <p class="eyebrow">TOOLS KRIPTOGRAFI</p>
+        <h1>Kalkulator Cipher</h1>
+        <p class="hero-copy">Enkripsi dan dekripsi teks menggunakan Affine Cipher.</p>
+      </div>
+      <span class="hero-pill"><span class="live-dot"></span> Siap digunakan</span>
+    </header>
+
+    <main class="app-card">
+      <form id="cipher-form" class="calculator-grid">
+        <section class="input-panel" aria-labelledby="input-heading">
+          <div class="panel-heading">
+            <span class="step-number">01</span>
+            <div>
+              <h2 id="input-heading">Affine Cipher</h2>
+              <p>Pilih aksi dan masukkan kunci A serta B.</p>
+            </div>
+          </div>
+
+          <div class="form-fields">
+            <fieldset class="action-field">
+              <legend>Aksi</legend>
+              <div class="action-options">
+                <label class="radio-option">
+                  <input type="radio" name="action" value="encrypt" checked>
+                  <span>Enkripsi</span>
+                </label>
+                <label class="radio-option">
+                  <input type="radio" name="action" value="decrypt">
+                  <span>Dekripsi</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <label class="field-label" for="plaintext">
+              <span>Teks / ciphertext</span>
+              <textarea id="plaintext" class="control text-input" placeholder="Masukkan teks yang akan diproses..." required></textarea>
+            </label>
+
+            <div class="key-grid">
+              <label class="field-label" for="key-a">Kunci A
+                <input id="key-a" class="control" type="number" step="1" value="30" required>
+              </label>
+              <label class="field-label" for="key-b">Kunci B
+                <input id="key-b" class="control" type="number" step="1" value="70" required>
+              </label>
+            </div>
+
+            <button class="primary-button" type="submit">
+              <span>Proses cipher</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="result-panel" aria-labelledby="result-heading">
+          <div class="panel-heading">
+            <span class="step-number result-step">02</span>
+            <div>
+              <h2 id="result-heading">Hasil</h2>
+              <p>Output akan muncul di bawah ini.</p>
+            </div>
+          </div>
+
+          <p id="message" class="status-message" role="alert" aria-live="polite"></p>
+          <label class="field-label result-label" for="result">Teks hasil
+            <textarea id="result" class="control result-input" readonly placeholder="Hasil proses akan tampil di sini"></textarea>
+          </label>
+          <button id="copy-result" class="copy-button" type="button">
+            <span aria-hidden="true">▢</span> Salin hasil
+          </button>
+
+          <div class="result-tip">
+            <span class="tip-icon" aria-hidden="true">i</span>
+            <p>Hasil dapat disalin dan digunakan kembali sebagai input untuk proses berikutnya.</p>
+          </div>
+        </section>
+      </form>
+    </main>
+
+    <footer class="info-card">
+      <span class="info-icon" aria-hidden="true">i</span>
+      <p>
+        Affine memakai alfabet A–Z dan mempertahankan huruf besar/kecil serta karakter lain.
+        Kunci A dan B direduksi modulo 26 (contoh: 30 mod 26 = 4; 70 mod 26 = 18).
+        Jika A tidak relatif prima dengan 26, dekripsi menampilkan semua kemungkinan huruf
+        dalam format [X/Y]. Angka, spasi, dan tanda baca tidak berubah.
+      </p>
+    </footer>
+
+    <p class="page-footer">Kalkulator edukasi <span>•</span> Affine Cipher</p>
+  </div>
+
+  <script>
+    const form = document.querySelector("#cipher-form");
+    const inputText = document.querySelector("#plaintext");
+    const result = document.querySelector("#result");
+    const message = document.querySelector("#message");
+    const keyA = document.querySelector("#key-a");
+    const keyB = document.querySelector("#key-b");
+
+    function gcd(a, b) {
+      while (b !== 0) [a, b] = [b, a % b];
+      return Math.abs(a);
+    }
+
+    function mod(value, base) {
+      return ((value % base) + base) % base;
+    }
+
+    function modularInverse(value, base) {
+      for (let candidate = 1; candidate < base; candidate++) {
+        if (mod(value * candidate, base) === 1) return candidate;
+      }
+      throw new Error("Kunci A tidak memiliki invers modulo 26.");
+    }
+
+    function affineCipher(text, a, b, action) {
+      if (!Number.isInteger(a) || !Number.isInteger(b)) {
+        throw new Error("Kunci A dan B harus berupa bilangan bulat.");
+      }
+      const reducedA = mod(a, 26);
+      const reducedB = mod(b, 26);
+      if (action === "decrypt" && gcd(reducedA, 26) !== 1) {
+        return Array.from(text, character => {
+          const code = character.charCodeAt(0);
+          const isUpper = code >= 65 && code <= 90;
+          const isLower = code >= 97 && code <= 122;
+          if (!isUpper && !isLower) return character;
+
+          const offset = isUpper ? 65 : 97;
+          const cipherPosition = code - offset;
+          const candidates = [];
+          for (let position = 0; position < 26; position++) {
+            if (mod(reducedA * position + reducedB, 26) === cipherPosition) {
+              candidates.push(String.fromCharCode(offset + position));
+            }
+          }
+          if (candidates.length === 0) {
+            throw new Error(`Huruf "${character}" tidak cocok dengan kunci Affine yang diberikan.`);
+          }
+          return `[${candidates.join("/")}]`;
+        }).join("");
+      }
+
+      const inverse = action === "decrypt" ? modularInverse(reducedA, 26) : null;
+      return Array.from(text, character => {
+        const code = character.charCodeAt(0);
+        const isUpper = code >= 65 && code <= 90;
+        const isLower = code >= 97 && code <= 122;
+        if (!isUpper && !isLower) return character;
+
+        const offset = isUpper ? 65 : 97;
+        const position = code - offset;
+        const transformed = action === "encrypt"
+          ? mod(reducedA * position + reducedB, 26)
+          : mod(inverse * (position - reducedB), 26);
+        return String.fromCharCode(offset + transformed);
+      }).join("");
+    }
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      message.textContent = "";
+      try {
+        const action = form.querySelector('input[name="action"]:checked').value;
+        const a = Number(keyA.value);
+        const b = Number(keyB.value);
+        result.value = affineCipher(inputText.value, a, b, action);
+        if (action === "decrypt" && gcd(mod(a, 26), 26) !== 1) {
+          message.textContent =
+            `Dekripsi tidak unik karena A=${a} mod 26 = ${mod(a, 26)}. ` +
+            "Setiap [X/Y] menunjukkan huruf-huruf yang mungkin.";
+        }
+      } catch (error) {
+        result.value = "";
+        message.textContent = error.message;
+      }
+    });
+
+    document.querySelector("#copy-result").addEventListener("click", async () => {
+      if (!result.value) {
+        message.textContent = "Belum ada hasil untuk disalin.";
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(result.value);
+        message.textContent = "Hasil berhasil disalin.";
+      } catch (error) {
+        message.textContent = "Tidak dapat menyalin otomatis. Silakan salin hasil secara manual.";
+      }
+    });
+
+  </script>
+</body>
+</html>
